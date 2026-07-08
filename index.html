@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>document.documentElement.classList.add('js')</script>
+<title>Longwave — read the planet as a time series</title>
+<meta name="description" content="Longwave turns satellite imagery and climate datasets into decision-ready analytics — temperature anomalies, emissions, ice loss and heat-risk — on one rotating data globe. Built for analysts, insurers and governments." />
+<meta name="theme-color" content="#07090d" />
+<meta name="color-scheme" content="dark" />
+<meta property="og:title" content="Longwave — read the planet as a time series" />
+<meta property="og:description" content="Satellite imagery + climate datasets, rendered as decision-ready analytics. A rotating data globe, warming-stripes and layer overlays." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="Longwave home">
+    <span class="brand-mark" aria-hidden="true"><span></span></span>
+    <span class="brand-word">LONGWAVE</span>
+  </a>
+  <nav class="nav-links" aria-label="Primary">
+    <a href="#layers">Layers</a>
+    <a href="#signal">Signal</a>
+    <a href="#method">Method</a>
+    <a href="./guide/">Guide</a>
+    <a class="nav-cta" href="#access">Request access</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ HERO : DATA GLOBE ============ -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow reveal"><span class="pulse" aria-hidden="true"></span>Global surface record · updated 07:00 UTC</p>
+      <h1 class="hero-title">
+        <span class="line"><span>The planet is a</span></span>
+        <span class="line"><span><em>time series.</em></span></span>
+        <span class="line"><span>Read it.</span></span>
+      </h1>
+      <p class="hero-sub reveal">Longwave fuses satellite imagery with the major climate reanalyses and renders
+        them as one instrument — temperature anomaly, emissions, ice loss and heat risk, every cell on Earth,
+        queryable. Built for the analysts, insurers and agencies who have to act on the number, not admire it.</p>
+      <div class="hero-actions reveal">
+        <a class="btn btn-primary" href="#layers">Open the atlas</a>
+        <a class="btn btn-ghost" href="#method">How we read it →</a>
+      </div>
+      <dl class="hero-mini reveal" aria-label="Headline indicators">
+        <div><dt>CO₂ · Mauna Loa</dt><dd>424.1 <span>ppm</span></dd></div>
+        <div><dt>Sea level · since 1993</dt><dd>+104 <span>mm</span></dd></div>
+        <div><dt>Arctic ice · Sept min</dt><dd>4.28 <span>M km²</span></dd></div>
+      </dl>
+    </div>
+
+    <figure class="globe-stage reveal" aria-label="Rotating data globe showing the active climate layer over Earth. Drag to spin.">
+      <canvas id="globe"></canvas>
+      <!-- static fallback: no-WebGL / reduced-motion (progressive enhancement) -->
+      <div class="globe-fallback" aria-hidden="true">
+        <svg viewBox="0 0 400 400" role="img" aria-label="Stylised dot-grid globe">
+          <defs>
+            <radialGradient id="atm" cx="50%" cy="46%" r="58%">
+              <stop offset="60%" stop-color="#0e1720"/>
+              <stop offset="88%" stop-color="#12222e"/>
+              <stop offset="100%" stop-color="#07090d"/>
+            </radialGradient>
+            <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(255,158,44,.9)"/>
+              <stop offset="100%" stop-color="rgba(255,158,44,0)"/>
+            </radialGradient>
+          </defs>
+          <circle cx="200" cy="200" r="150" fill="url(#atm)" stroke="rgba(58,160,255,.25)" stroke-width="1"/>
+          <g fill="none" stroke="rgba(230,235,240,.12)" stroke-width="1">
+            <ellipse cx="200" cy="200" rx="150" ry="46"/><ellipse cx="200" cy="200" rx="150" ry="96"/>
+            <ellipse cx="200" cy="200" rx="150" ry="132"/>
+            <ellipse cx="200" cy="200" rx="46" ry="150"/><ellipse cx="200" cy="200" rx="96" ry="150"/>
+            <ellipse cx="200" cy="200" rx="132" ry="150"/>
+            <line x1="50" y1="200" x2="350" y2="200"/><line x1="200" y1="50" x2="200" y2="350"/>
+          </g>
+          <g class="fb-dots"></g>
+        </svg>
+      </div>
+      <div class="globe-hud" aria-hidden="true">
+        <span class="hud-pill"><span class="pulse"></span>LIVE FEED</span>
+        <span class="hud-coord" id="hudCoord">14.6°N · 121.0°E</span>
+      </div>
+      <div class="metric-card" id="metricCard" aria-live="polite">
+        <span class="metric-lbl" id="metricLbl">Global temp anomaly · 2024</span>
+        <span class="metric-val"><span id="metricVal">+1.28</span><span class="metric-unit" id="metricUnit">°C</span></span>
+        <span class="metric-sub" id="metricSub">vs 1951–1980 baseline · <span class="up">▲ +0.31°C / decade</span></span>
+      </div>
+      <figcaption class="globe-cap">FIG.01 — composite render · 41 sensors · <span id="capLayer">temperature anomaly</span></figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ LAYERS ============ -->
+  <section id="layers" class="layers">
+    <div class="section-head">
+      <p class="kicker reveal">[ 01 · Layers ]</p>
+      <h2 class="reveal">Four instruments. One sphere.</h2>
+      <p class="lede reveal">Every layer is the same globe seen through a different sensor stack. Toggle a card to
+        composite it onto the render — the legend and the headline metric follow whatever you switch on last.</p>
+    </div>
+    <div class="layers-wrap">
+      <div class="layer-panel reveal" id="layerPanel" role="group" aria-label="Data layers"><!-- cards injected --></div>
+      <aside class="legend reveal" aria-label="Active layer legend">
+        <div class="legend-head">
+          <span class="legend-title" id="legendTitle">Temperature anomaly</span>
+          <span class="legend-active" id="legendActive">2 active</span>
+        </div>
+        <div class="legend-scale" id="legendScale" aria-hidden="true"></div>
+        <div class="legend-ticks" id="legendTicks"><span>−0.5</span><span>+0.75</span><span>+2.0</span><span>+3.0 °C</span></div>
+        <p class="legend-note" id="legendNote">Deviation from the 1951–1980 mean. Cool baseline through
+          amber to extreme heat. Each glowing node is a reporting cell; brighter is hotter.</p>
+        <ul class="legend-read" id="legendRead" aria-label="Top signals"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ SIGNAL : WARMING STRIPES ============ -->
+  <section id="signal" class="signal">
+    <div class="section-head">
+      <p class="kicker reveal">[ 02 · Signal ]</p>
+      <h2 class="reveal">Forty-five years, one warming line.</h2>
+      <p class="lede reveal">The global temperature record from 1980 to 2024, each year a stripe on the same
+        diverging scale as the globe. Scrub the timeline to read any year — or let it play back the trend.</p>
+    </div>
+
+    <div class="chart-card reveal">
+      <div class="chart-top">
+        <div class="chart-readout">
+          <span class="ro-year" id="roYear">2024</span>
+          <span class="ro-anom"><span id="roAnom">+1.28</span><span class="ro-unit">°C</span></span>
+          <span class="ro-note" id="roNote">warmest year in the instrumental record</span>
+        </div>
+        <button class="mini" id="playBtn" type="button" aria-label="Play the timeline">▶ Play trend</button>
+      </div>
+      <div class="chart-stage">
+        <canvas id="stripes" aria-label="Warming-stripes chart, 1980 to 2024, colored by temperature anomaly."></canvas>
+        <div class="chart-cursor" id="chartCursor" aria-hidden="true"></div>
+      </div>
+      <div class="scrub">
+        <span class="scrub-end">1980</span>
+        <input id="scrub" class="scrub-range" type="range" min="1980" max="2024" step="1" value="2024"
+               aria-label="Select year" />
+        <span class="scrub-end">2024</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section class="stats-band">
+    <div class="stats reveal" aria-label="Platform coverage">
+      <div class="stat"><span class="s-num" data-to="41">0</span><span class="s-suf">sensors</span><span class="s-lbl">satellites &amp; stations</span><span class="s-delta up">▲ 3 this year</span></div>
+      <div class="stat"><span class="s-num" data-to="128">0</span><span class="s-suf">sets</span><span class="s-lbl">climate datasets fused</span><span class="s-delta up">▲ 9 new</span></div>
+      <div class="stat"><span class="s-num" data-to="510" data-dec="0">0</span><span class="s-suf">M km²</span><span class="s-lbl">surface monitored</span><span class="s-delta">full sphere</span></div>
+      <div class="stat"><span class="s-num" data-to="24" data-dec="1">0</span><span class="s-suf">k / day</span><span class="s-lbl">grid updates ingested</span><span class="s-delta up">▲ 6% MoM</span></div>
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section id="method" class="method">
+    <div class="section-head">
+      <p class="kicker reveal">[ 03 · Method ]</p>
+      <h2 class="reveal">From photons to a decision.</h2>
+      <p class="lede reveal">Every number on this page is the tail of a pipeline. Nothing is a single reading —
+        it is reconciled across sensors, gridded, and checked against the reanalysis before it earns a color.</p>
+    </div>
+    <ol class="method-grid">
+      <li class="mcard reveal"><span class="m-n">01</span><h3>Ingest</h3>
+        <p>Optical, thermal and radar passes plus ground stations and ocean buoys land in a common store —
+          hundreds of tiles an hour, each timestamped and geolocated.</p></li>
+      <li class="mcard reveal"><span class="m-n">02</span><h3>Align</h3>
+        <p>Scenes are orthorectified onto a shared equal-area grid so a cell in 1994 and a cell today describe
+          the same patch of Earth. Clouds, sensor drift and orbit gaps are masked.</p></li>
+      <li class="mcard reveal"><span class="m-n">03</span><h3>Model</h3>
+        <p>Gridded observations are blended with the reanalysis to fill gaps and estimate anomaly, flux and risk
+          per cell — with an uncertainty band travelling alongside every value.</p></li>
+      <li class="mcard reveal"><span class="m-n">04</span><h3>Deliver</h3>
+        <p>The result is a queryable surface: pull a region, a layer and a window, get a number, a trend and a
+          confidence — as an API, a tile set, or the globe you are looking at.</p></li>
+    </ol>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section id="access" class="cta">
+    <p class="cta-eyebrow reveal">The signal is not subtle anymore.</p>
+    <h2 class="cta-line reveal">Put the whole planet <em>under one cursor.</em></h2>
+    <p class="cta-sub reveal">Longwave is a design-showcase concept — the data here is synthetic. The instrument,
+      however, is real code. Ask for the technical brief.</p>
+    <div class="hero-actions reveal">
+      <a class="btn btn-primary" href="#layers">Explore the layers</a>
+      <a class="btn btn-ghost" href="./guide/">Read how it was built →</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="foot-top">
+    <span class="foot-brand">LONGWAVE</span>
+    <div class="foot-links">
+      <a href="#layers">Layers</a><a href="#signal">Signal</a><a href="#method">Method</a><a href="./guide/">Guide</a>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2026 Longwave — a design-showcase concept. Data is synthetic &amp; illustrative, not a live feed.</span>
+    <span>Designed &amp; built by Fable · <a href="./guide/">How this was built →</a></span>
+  </div>
+</footer>
+
+<script type="module" src="./main.js"></script>
+<noscript><style>.js .reveal{opacity:1;transform:none}</style></noscript>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How Longwave was built — the guide</title>
+<meta name="description" content="A walkthrough of Longwave's signature techniques: the procedural three.js data globe and the canvas warming-stripes chart — both driven by synthetic climate data." />
+<meta name="theme-color" content="#07090d" />
+<meta name="color-scheme" content="dark" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#07090d;--panel:#0e1319;--ink:#e6ebf0;--dim:#8b97a5;--faint:#515c68;--amber:#ff9e2c;--cool:#3aa0ff;--line:rgba(230,235,240,.09);--max:768px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--amber);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:var(--max);margin:0 auto;padding:clamp(26px,6vw,76px) clamp(16px,5vw,32px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3rem;font-family:"Space Mono",monospace;font-size:.72rem;letter-spacing:.1em;color:var(--dim)}
+.top a{color:var(--dim)}.top a:hover{color:var(--amber)}
+.ey{font-family:"Space Mono",monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);display:block;margin-bottom:2.2rem}
+h1{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:clamp(2.1rem,6vw,3.4rem);line-height:1.04;margin-bottom:.6rem;letter-spacing:-.03em}
+h1 em{color:var(--amber);font-style:normal}
+.sub{color:var(--dim);font-size:1.1rem;margin-bottom:3rem}
+h2{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:clamp(1.45rem,3.4vw,1.95rem);margin:2.8rem 0 1rem;letter-spacing:-.02em}
+h2 .n{font-family:"Space Mono",monospace;font-size:.7rem;color:var(--amber);letter-spacing:.14em;display:block;margin-bottom:.5rem}
+p{color:#c4ccd4;margin:1rem 0}
+strong{color:var(--ink);font-weight:600}
+ul{margin:1rem 0 1rem 1.1rem;color:#c4ccd4}li{margin:.45rem 0}
+pre{background:#0b1017;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto;margin:1.2rem 0;font-family:"Space Mono",monospace;font-size:.8rem;line-height:1.7;color:#c4ccd4}
+code{font-family:"Space Mono",monospace;font-size:.86em;color:var(--amber)}
+pre code{color:inherit}
+.rule{height:1px;background:var(--line);margin:3rem 0;border:0}
+.back{display:inline-block;margin-top:2.5rem;font-family:"Space Mono",monospace;font-size:.8rem}
+.chip{display:inline-block;font-family:"Space Mono",monospace;font-size:.66rem;letter-spacing:.06em;color:var(--cool);border:1px solid var(--line);border-radius:20px;padding:3px 10px;margin:2px 4px 2px 0}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:1.2rem 0}
+.sw{display:flex;align-items:center;gap:8px;font-family:"Space Mono",monospace;font-size:.7rem;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.sw i{width:14px;height:14px;border-radius:4px;display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="../">← LONGWAVE</a>
+    <span>THE GUIDE · how it was built</span>
+  </div>
+
+  <span class="ey">Design showcase · build notes</span>
+  <h1>Rendering a planet from <em>procedural</em> data.</h1>
+  <p class="sub">Longwave looks like an earth-observation console, but it is one HTML file, one stylesheet and one
+    ES-module — no framework, no build step, and not one image asset. Two techniques carry the whole thing: a
+    three.js data globe generated entirely from math, and a canvas warming-stripes chart. Here is how both work.</p>
+
+  <h2><span class="n">THE IDEA</span>Make the abstract feel measured.</h2>
+  <p>Climate data is easy to make dramatic and hard to make <em>credible</em>. The brief was the opposite of a
+    doom poster: an instrument. So the interface borrows the grammar of shipped tools — a floating layer switcher,
+    a legend with a color scale, a time-scrubber, metric tiles with deltas — studied from Apple Weather, The
+    Weather Channel, Flighty, Felt and a few carbon dashboards. The visuals on top are invented; the
+    <em>interaction patterns</em> are the ones analysts already trust.</p>
+  <p>Everything reduces to one sentence the hero states plainly: <strong>the planet is a time series — read it.</strong>
+    The globe is the map; the stripes are the series; the layer panel decides which sensor you are reading through.</p>
+
+  <div class="swatches">
+    <span class="sw"><i style="background:#07090d;border:1px solid #222"></i>#07090d bg</span>
+    <span class="sw"><i style="background:#e6ebf0"></i>#e6ebf0 ink</span>
+    <span class="sw"><i style="background:#3aa0ff"></i>#3aa0ff cool</span>
+    <span class="sw"><i style="background:#ff9e2c"></i>#ff9e2c amber</span>
+    <span class="sw"><i style="background:#ff5e3a"></i>#ff5e3a hot</span>
+  </div>
+
+  <h2><span class="n">THE STACK</span>Vanilla, with three.js pulled lazily.</h2>
+  <ul>
+    <li><strong>Plain HTML / CSS / ES-module JS.</strong> No bundler. Design tokens live in <code>:root</code>.</li>
+    <li><strong>three.js 0.160</strong> via an <code>importmap</code> + CDN, imported with a <em>dynamic</em>
+      <code>import('three')</code> inside the globe initialiser — so if the CDN ever misses, the reveals, the
+      stripes chart and the counters still run and the page stays fully readable.</li>
+    <li><strong>Canvas 2D</strong> for the warming stripes. <strong>SVG</strong> for the no-WebGL fallback globe.</li>
+    <li><strong>Space Grotesk / Inter / Space Mono</strong> — a geometric display face, a neutral body, and a mono
+      for every coordinate, tick and metric label. The mono is what makes numbers read as instrumentation.</li>
+  </ul>
+
+  <h2><span class="n">SIGNATURE #1</span>The procedural data globe.</h2>
+  <p>There is no texture map anywhere. The continents are faked with a sum of Gaussian "blobs" placed at real
+    continent centroids. For any direction on the sphere, <code>landness()</code> returns how land-like it is, and
+    that single function seeds the dot-field, the heat nodes and the SVG fallback alike:</p>
+  <pre><code>function landness(dir){
+  let m = 0;
+  for (const [lat, lon] of CONTINENTS){
+    const p = ll(lat, lon);                 // centroid → unit vector
+    const d = p.x*dir.x + p.y*dir.y + p.z*dir.z;
+    const ang = Math.acos(clamp(d,-1,1));   // angular distance
+    m = Math.max(m, Math.exp(-(ang/0.34)**2));
+  }
+  return m;                                 // &gt; 0.34 ≈ land
+}</code></pre>
+  <p>A ~3,200-point Fibonacci sphere becomes the globe: land directions get bright steel dots, ocean gets a sparse
+    dim grid, all drawn in a <strong>single</strong> <code>THREE.Points</code> draw call with additive blending so
+    they glow on the near-black. A fresnel shader on a slightly larger back-side sphere gives the atmosphere rim.</p>
+  <p>Each layer's heat nodes are scattered around seed regions (industrial cores for emissions, the poles for ice)
+    and colored by a shared diverging ramp. The strongest nodes throw <strong>arcs</strong> — quadratic béziers
+    lifted off the surface with a glowing sprite travelling along <code>curve.getPoint(t)</code> — and
+    <strong>expanding rings</strong> oriented tangent to the surface. Toggling a layer card just flips
+    <code>obj.visible</code> and re-points the legend:</p>
+  <pre><code>globeApi.setLayers([...enabled], focus);   // one method drives the render
+// auto-rotate + drag-inertia, dpr capped at 2, RAF paused on tab-hide,
+// geometries/materials tracked and disposed on pagehide.</code></pre>
+
+  <h2><span class="n">SIGNATURE #2</span>The warming stripes.</h2>
+  <p>The 1980–2024 record is generated deterministically — a linear warming trend plus ENSO wiggles, with El Niño
+    spikes and volcanic dips nudged in and 2024 pinned to the real-world headline of <code>+1.28&nbsp;°C</code>.
+    Each year is one full-height bar colored by the <em>same</em> ramp the globe uses, so the legend reads across
+    both visualisations:</p>
+  <pre><code>const t = (anomaly - AMIN) / (AMAX - AMIN);
+ctx.fillStyle = rgb(ramp(t));              // cool → amber → hot
+ctx.fillRect(x, 0, barWidth, H);</code></pre>
+  <p>The bars draw in left-to-right the first time the chart scrolls into view. A pointer moving over the canvas —
+    or the range <strong>scrubber</strong> below it — snaps to a year, moves the cursor, outlines that stripe and
+    updates the big readout with the year, anomaly and a short note. Press <strong>Play trend</strong> and it
+    walks 1980 → 2024 on a timer.</p>
+
+  <h2><span class="n">DETAILS THAT MATTER</span>The unglamorous 20%.</h2>
+  <ul>
+    <li><strong>Reduced motion is real.</strong> <code>prefers-reduced-motion</code> freezes the globe to a single
+      rendered frame (drag still works, on-demand), draws all stripes at once, and disables the pulse and ticker.</li>
+    <li><strong>Progressive enhancement.</strong> A synchronous <code>.js</code> class gates every reveal; with
+      scripts off, a <code>&lt;noscript&gt;</code> rule un-hides the content so nothing is ever trapped invisible.</li>
+    <li><strong>Feature detection.</strong> No WebGL → the SVG dot-globe fallback (built from the same
+      <code>landness</code>) is shown and the canvas is hidden. No console errors on any path.</li>
+    <li><strong>Accessibility.</strong> Layer cards are real <code>&lt;button&gt;</code>s with
+      <code>aria-pressed</code>; the metric card is an <code>aria-live</code> region; <code>:focus-visible</code>
+      rings everywhere; decorative layers are <code>aria-hidden</code>.</li>
+  </ul>
+
+  <h2><span class="n">SHIP IT</span>GitHub Pages in three commands.</h2>
+  <p>Every path is relative and there is no build, so deploying is just:</p>
+  <pre><code>gh repo create bswxyz/longwave-climate --public --source . --push
+gh api --method POST /repos/bswxyz/longwave-climate/pages \
+  -f 'source[branch]=main' -f 'source[path]=/'
+# live at https://bswxyz.github.io/longwave-climate/ in ~1–2 min</code></pre>
+  <p>A <code>.nojekyll</code> file stops Pages from touching the folder structure. That's the whole deploy.</p>
+
+  <hr class="rule" />
+  <p style="color:var(--faint);font-size:.9rem">Longwave is a design-showcase concept — the sensors, datasets and
+    numbers are synthetic and illustrative, not a live satellite feed or backend. See the repository README for the
+    full demo-vs-real map.</p>
+  <a class="back" href="../">← Back to Longwave</a>
+</div>
+</body>
+</html>
