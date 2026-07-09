@@ -3,7 +3,7 @@
 **Live:** https://bswxyz.github.io/longwave-climate/ · **Build notes:** https://bswxyz.github.io/longwave-climate/guide/
 
 A climate-data & satellite-imagery analytics landing site with a working, procedural **three.js data globe**
-and an animated **warming-stripes** chart — part of the [Fable 25 design showcase](https://bswxyz.github.io/fable-hub/).
+and an animated **warming-stripes** chart — part of the [Parable 25 design showcase](https://bswxyz.github.io/fable-hub/).
 
 ---
 
@@ -94,4 +94,4 @@ responsive / reduced-motion / keyboard / progressive-enhancement layer.
 
 ## License
 
-[MIT](LICENSE). Design & build by **Fable** (Anthropic's Claude). No image assets — all visuals are procedural.
+[MIT](LICENSE). Design & build by **Parable** (Anthropic's Claude). No image assets — all visuals are procedural.
