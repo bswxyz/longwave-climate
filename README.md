@@ -1,9 +1,41 @@
-# Longwave
+<!-- parable:beautified -->
+<div align="center">
 
-**Live:** https://bswxyz.github.io/longwave-climate/ · **Build notes:** https://bswxyz.github.io/longwave-climate/guide/
+<h1>Longwave</h1>
+
+<p><strong>Climate analytics — a procedural three.js data globe + warming stripes.</strong></p>
+
+<p>
+  <a href="https://bswxyz.github.io/longwave-climate/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-8b5cf6?style=flat-square&labelColor=1a1a1a"></a>
+  <img alt="Family" src="https://img.shields.io/badge/family-Parable-ec4899?style=flat-square&labelColor=1a1a1a">
+  <img alt="Stack" src="https://img.shields.io/badge/stack-HTML%2FJS-f5a623?style=flat-square&labelColor=1a1a1a">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square&labelColor=1a1a1a"></a>
+</p>
+
+<p>
+  <a href="https://bswxyz.github.io/longwave-climate/"><b>Live demo</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://bswxyz.github.io/longwave-climate/guide/">Build notes</a>
+  &nbsp;·&nbsp;
+  <a href="https://parable-three.vercel.app/templates">More templates</a>
+</p>
+
+<a href="https://bswxyz.github.io/longwave-climate/">
+  <img src=".github/preview.jpg" alt="Longwave — live preview" width="100%">
+</a>
+
+</div>
+
+**Use this template** — copy the source into a new project:
+
+```bash
+npx degit bswxyz/longwave-climate my-app
+```
+
+
 
 A climate-data & satellite-imagery analytics landing site with a working, procedural **three.js data globe**
-and an animated **warming-stripes** chart — part of the [Parable 25 design showcase](https://bswxyz.github.io/fable-hub/).
+and an animated **warming-stripes** chart — part of the [Parable 25 design showcase](https://parable-three.vercel.app).
 
 ---
 
@@ -94,4 +126,4 @@ responsive / reduced-motion / keyboard / progressive-enhancement layer.
 
 ## License
 
-[MIT](LICENSE). Design & build by **Parable** (Anthropic's Claude). No image assets — all visuals are procedural.
+[MIT](LICENSE). Design & build by **Parable**. No image assets — all visuals are procedural.
